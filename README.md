@@ -17,17 +17,19 @@ A tiny, auditable fan control app for Apple Silicon Macs (M1–M5).
    Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
    Or run once: `xattr -dr com.apple.quarantine /Applications/SiliconFans.app`
 
-Each release ships a `.sha256` file; check it with `shasum -a 256 SiliconFans-*.dmg`.
+Each release ships a `.sha256` file; check it with `shasum -a 256 -c SiliconFans-<version>.dmg.sha256` in the download folder.
 
 ### Build from source
 
 Requires macOS 14+, Apple Silicon and Xcode or the Command Line Tools (`xcode-select --install`).
 
 ```sh
-git clone https://github.com/<you>/SiliconFans.git
+git clone https://github.com/omgpiu/SiliconFans.git
 cd SiliconFans
 make install     # builds and copies SiliconFans.app to /Applications
 ```
+
+Update later with `git pull && make install`.
 
 `make run` builds and opens the app, `make dmg` builds a disk image into `dist/`.
 A locally built app is not quarantined, so Gatekeeper does not complain.
@@ -44,21 +46,22 @@ Fans are controlled by the System Management Controller (SMC) through IOKit, the
 | `F<n>md` / `F<n>Md` | mode: 0 automatic, 1 manual |
 | `Ftst` | on M1–M4 must be set to 1 before the mode can switch to manual |
 
-Temperatures are averaged over SMC sensors `Tp*`/`Te*` (CPU) and `Tg*` (GPU); readings outside 10–130 °C are ignored.
+Temperatures are averaged over SMC sensors `Tp*`/`Te*` (CPU) and `Tg*` (GPU), plus the M3 `Tf*` keys; readings outside 10–130 °C are ignored.
 
 ### Security model
 
 - The window app runs as your user and only **reads** the SMC.
-- Writing to the SMC needs root. The app does not install a privileged helper; every change runs the bundled `fanctl` once through macOS's standard administrator password prompt.
-- `fanctl` only touches fan keys, never sets a speed below the fan's minimum or above its maximum, and `fanctl auto` resets everything to automatic.
-- Quitting the app returns fans to automatic. A reboot always does too.
+- Writing to the SMC needs root. The app does not install a privileged helper; every change runs the bundled `fanctl` once through macOS's standard administrator password prompt ("SiliconFans wants to change fan speed").
+- The prompt runs `fanctl` from the app bundle. Install the app in `/Applications` and do not enter your password if the prompt appears when you did not click Apply, Automatic or quit.
+- `fanctl` only touches fan keys, never sets a speed below the fan's minimum or above its maximum, and `fanctl auto` resets everything to automatic. If setting a speed fails halfway, it returns the fans to automatic.
+- On quit the app asks for the password once more to return fans to automatic. If you cancel that prompt, the fans stay pinned until you run `fanctl auto` or restart; a restart always returns control to macOS.
 - The SMC keeps its own thermal protection: even at the lowest speed macOS throttles the CPU instead of overheating.
 
 ### Command line
 
 ```sh
 /Applications/SiliconFans.app/Contents/MacOS/fanctl status
-sudo /Applications/SiliconFans.app/Contents/MacOS/fanctl set all 3500
+sudo /Applications/SiliconFans.app/Contents/MacOS/fanctl set all 3500   # or: set 1 3500 (fans are numbered from 1)
 sudo /Applications/SiliconFans.app/Contents/MacOS/fanctl auto
 ```
 
@@ -94,4 +97,4 @@ MIT, see [LICENSE](LICENSE).
 
 **Сборка из исходников.** Нужны macOS 14+, Apple Silicon и Xcode или Command Line Tools: `make install`.
 
-**Безопасность.** Окно приложения только читает данные. Изменение оборотов каждый раз запрашивает пароль администратора через стандартный диалог macOS. Ниже минимума и выше максимума обороты не выставляются. При выходе из приложения и после перезагрузки управление возвращается macOS.
+**Безопасность.** Окно приложения только читает данные. Изменение оборотов каждый раз запрашивает пароль администратора через стандартный диалог macOS. Ниже минимума и выше максимума обороты не выставляются. При выходе приложение ещё раз спросит пароль, чтобы вернуть управление macOS; перезагрузка возвращает его всегда.
