@@ -7,3 +7,4 @@
 "Fan %lld" = "Вентилятор %lld";
 "%lld rpm" = "%lld об/мин";
 "min %lld · max %lld · target %lld" = "мин %lld · макс %lld · цель %lld";
+"Quit SiliconFans" = "Завершить SiliconFans";

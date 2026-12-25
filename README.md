@@ -4,6 +4,7 @@ A tiny, auditable fan control app for Apple Silicon Macs (M1–M5).
 
 - Shows fan speeds and CPU/GPU temperatures.
 - Pins all fans to a chosen speed, or hands control back to macOS.
+- Lives in the menu bar too: the icon shows the CPU temperature and opens the same controls.
 - ~600 lines of Swift, no third-party dependencies, no network access, no background daemon.
 
 Русская версия — ниже.
