@@ -1,5 +1,5 @@
 "No fans found. This Mac may be fanless (MacBook Air)." = "Вентиляторы не найдены. Возможно, у этого Mac их нет (MacBook Air).";
-"Changing fan speed asks for an administrator password. On quit the app offers to return control to macOS; a restart always does." = "Изменение оборотов запрашивает пароль администратора. При выходе приложение предложит вернуть управление macOS; перезагрузка возвращает его всегда.";
+"The first change asks for an administrator password once. Quitting the app returns control to macOS." = "При первом изменении приложение один раз спросит пароль администратора. При выходе управление возвращается macOS.";
 "Manual" = "Ручной";
 "Automatic" = "Авто";
 "All fans: %lld rpm" = "Все вентиляторы: %lld об/мин";

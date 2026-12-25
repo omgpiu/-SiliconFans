@@ -56,7 +56,7 @@ final class FanModel: ObservableObject {
     func restoreAutomaticBeforeQuit() {
         refresh()
         guard isManual else { return }
-        _ = Self.runAsAdministrator(fanctlPath, ["auto"])
+        _ = Self.runFanctl(fanctlPath, ["auto"])
     }
 
     private func runPrivileged(_ arguments: [String]) {
@@ -64,21 +64,45 @@ final class FanModel: ObservableObject {
         errorMessage = nil
         let path = fanctlPath
         Task {
-            errorMessage = await Task.detached { Self.runAsAdministrator(path, arguments) }.value
+            errorMessage = await Task.detached { Self.runFanctl(path, arguments) }.value
             isBusy = false
             refresh()
         }
     }
 
-    nonisolated private static func runAsAdministrator(_ path: String, _ arguments: [String]) -> String? {
-        let command = ([path] + arguments).map(shellQuoted).joined(separator: " ")
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        let prompt = "SiliconFans wants to change fan speed."
-        process.arguments = [
+    nonisolated private static let installedFanctl = "/usr/local/libexec/siliconfans/fanctl"
+    nonisolated private static let sudoersFile = "/etc/sudoers.d/siliconfans"
+
+    nonisolated private static func runFanctl(_ bundledFanctl: String, _ arguments: [String]) -> String? {
+        let fileManager = FileManager.default
+        let isInstalled = fileManager.fileExists(atPath: sudoersFile)
+            && fileManager.contentsEqual(atPath: bundledFanctl, andPath: installedFanctl)
+        if isInstalled {
+            return run("/usr/bin/sudo", ["-n", installedFanctl] + arguments)
+        }
+
+        let directory = (installedFanctl as NSString).deletingLastPathComponent
+        let rule = "\(NSUserName()) ALL=(root) NOPASSWD: \(installedFanctl)"
+        let install = [
+            "install -d -o root -g wheel -m 755 \(shellQuoted(directory))",
+            "install -o root -g wheel -m 755 \(shellQuoted(bundledFanctl)) \(shellQuoted(installedFanctl))",
+            "printf '%s\\n' \(shellQuoted(rule)) > \(sudoersFile).tmp",
+            "chmod 440 \(sudoersFile).tmp",
+            "visudo -cf \(sudoersFile).tmp",
+            "mv \(sudoersFile).tmp \(sudoersFile)",
+            ([installedFanctl] + arguments).map(shellQuoted).joined(separator: " "),
+        ].joined(separator: " && ")
+        let prompt = "SiliconFans needs your password once to control fans without asking again."
+        return run("/usr/bin/osascript", [
             "-e",
-            "do shell script \(appleScriptQuoted(command)) with prompt \(appleScriptQuoted(prompt)) with administrator privileges",
-        ]
+            "do shell script \(appleScriptQuoted(install)) with prompt \(appleScriptQuoted(prompt)) with administrator privileges",
+        ])
+    }
+
+    nonisolated private static func run(_ executable: String, _ arguments: [String]) -> String? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
         let errors = Pipe()
         process.standardOutput = FileHandle.nullDevice
         process.standardError = errors

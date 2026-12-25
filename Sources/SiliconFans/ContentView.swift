@@ -26,7 +26,7 @@ struct ContentView: View {
                 Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled)
             }
 
-            Text("Changing fan speed asks for an administrator password. On quit the app offers to return control to macOS; a restart always does.")
+            Text("The first change asks for an administrator password once. Quitting the app returns control to macOS.")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }

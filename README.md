@@ -52,18 +52,24 @@ Temperatures are averaged over SMC sensors `Tp*`/`Te*` (CPU) and `Tg*` (GPU), pl
 ### Security model
 
 - The window app runs as your user and only **reads** the SMC.
-- Writing to the SMC needs root. The app does not install a privileged helper; every change runs the bundled `fanctl` once through macOS's standard administrator password prompt ("SiliconFans wants to change fan speed").
-- The prompt runs `fanctl` from the app bundle. Install the app in `/Applications` and do not enter your password if the prompt appears when you did not click Apply, Automatic or quit.
+- Writing to the SMC needs root. On the first change the app asks for your password once, copies `fanctl` to `/usr/local/libexec/siliconfans/` (owned by root) and adds a `sudo` rule that lets your user run only that file without a password. No background daemon is installed. After an update that changes `fanctl` the password is asked once more.
+- Any program running as your user can therefore change fan speed, but only within the fan's limits: `fanctl` can do nothing else.
 - `fanctl` only touches fan keys, never sets a speed below the fan's minimum or above its maximum, and `fanctl auto` resets everything to automatic. If setting a speed fails halfway, it returns the fans to automatic.
-- On quit the app asks for the password once more to return fans to automatic. If you cancel that prompt, the fans stay pinned until you run `fanctl auto` or restart; a restart always returns control to macOS.
+- Quitting the app returns fans to automatic. A force quit leaves them pinned until `fanctl auto` or a restart; a restart always returns control to macOS.
 - The SMC keeps its own thermal protection: even at the lowest speed macOS throttles the CPU instead of overheating.
 
 ### Command line
 
 ```sh
 /Applications/SiliconFans.app/Contents/MacOS/fanctl status
-sudo /Applications/SiliconFans.app/Contents/MacOS/fanctl set all 3500   # or: set 1 3500 (fans are numbered from 1)
-sudo /Applications/SiliconFans.app/Contents/MacOS/fanctl auto
+sudo /usr/local/libexec/siliconfans/fanctl set all 3500   # or: set 1 3500 (fans are numbered from 1)
+sudo /usr/local/libexec/siliconfans/fanctl auto
+```
+
+## Uninstall
+
+```sh
+sudo rm -rf /Applications/SiliconFans.app /usr/local/libexec/siliconfans /etc/sudoers.d/siliconfans
 ```
 
 ## Project layout
@@ -98,4 +104,6 @@ MIT, see [LICENSE](LICENSE).
 
 **Сборка из исходников.** Нужны macOS 14+, Apple Silicon и Xcode или Command Line Tools: `make install`.
 
-**Безопасность.** Окно приложения только читает данные. Изменение оборотов каждый раз запрашивает пароль администратора через стандартный диалог macOS. Ниже минимума и выше максимума обороты не выставляются. При выходе приложение ещё раз спросит пароль, чтобы вернуть управление macOS; перезагрузка возвращает его всегда.
+**Безопасность.** При первом изменении оборотов приложение один раз спросит пароль: скопирует `fanctl` в `/usr/local/libexec/siliconfans/` и разрешит вашему пользователю запускать только его без пароля. Ниже минимума и выше максимума обороты не выставляются. При выходе и после перезагрузки управление возвращается macOS.
+
+**Удаление.** `sudo rm -rf /Applications/SiliconFans.app /usr/local/libexec/siliconfans /etc/sudoers.d/siliconfans`
